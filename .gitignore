@@ -1,0 +1,13 @@
+# build output
+build/
+*.o
+*.elf
+*.bin
+*.img
+*.uf2
+dc/test_dc_input
+emu/doomchip-emu
+
+# Doom data: never committed (see wad/README.md and `make wad`)
+wad/*
+!wad/README.md

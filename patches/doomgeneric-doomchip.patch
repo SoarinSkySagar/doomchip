@@ -1,0 +1,105 @@
+diff --git a/doomgeneric/i_system.c b/doomgeneric/i_system.c
+index 53ab2c9..92a6b44 100644
+--- a/doomgeneric/i_system.c
++++ b/doomgeneric/i_system.c
+@@ -130,9 +130,19 @@ static byte *AutoAllocMemory(int *size, int default_ram, int min_ram)
+     return zonemem;
+ }
+ 
++#ifdef DOOMCHIP_BOARD
++extern byte dc_zone[];
++extern const int dc_zone_size;
++#endif
++
+ byte *I_ZoneBase (int *size)
+ {
+     byte *zonemem;
++#ifdef DOOMCHIP_BOARD
++    /* fixed zone in RAM; the board has no heap to speak of */
++    *size = dc_zone_size;
++    return dc_zone;
++#endif
+     int min_ram, default_ram;
+     int p;
+ 
+diff --git a/doomgeneric/i_video.c b/doomgeneric/i_video.c
+index 84bebde..a0c4ee5 100644
+--- a/doomgeneric/i_video.c
++++ b/doomgeneric/i_video.c
+@@ -324,6 +324,16 @@ void I_FinishUpdate (void)
+     int x_offset, y_offset, x_offset_end;
+     unsigned char *line_in, *line_out;
+ 
++#ifdef DOOMCHIP
++    /* doomchip: hand the raw 320x200 indexed frame and palette to the board
++     * (or the host emulator), which crops and stretches it to the panel. */
++    {
++        extern void DC_Present(const byte *frame, const uint32_t *argb_palette);
++        DC_Present(I_VideoBuffer, (const uint32_t *)colors);
++        return;
++    }
++#endif
++
+     /* Offsets in case FB is bigger than DOOM */
+     /* 600 = s_Fb heigt, 200 screenheight */
+     /* 600 = s_Fb heigt, 200 screenheight */
+diff --git a/doomgeneric/m_misc.c b/doomgeneric/m_misc.c
+index 54b2613..a66ce16 100644
+--- a/doomgeneric/m_misc.c
++++ b/doomgeneric/m_misc.c
+@@ -65,6 +65,11 @@ void M_MakeDirectory(char *path)
+ 
+ boolean M_FileExists(char *filename)
+ {
++#ifdef DOOMCHIP_BOARD
++    /* no filesystem on the board: the only file is the WAD in RRAM */
++    int n = strlen(filename);
++    return n >= 4 && !strcasecmp(filename + n - 4, ".wad");
++#endif
+     FILE *fstream;
+ 
+     fstream = fopen(filename, "r");
+diff --git a/doomgeneric/r_things.c b/doomgeneric/r_things.c
+index 74e7369..87add3c 100644
+--- a/doomgeneric/r_things.c
++++ b/doomgeneric/r_things.c
+@@ -501,6 +501,11 @@ void R_ProjectSprite (mobj_t* thing)
+ 		 thing->sprite);
+ #endif
+     sprdef = &sprites[thing->sprite];
++#ifdef DOOMCHIP
++    /* the board's trimmed WAD may lack a sprite: skip it instead of crashing */
++    if ((thing->frame&FF_FRAMEMASK) >= sprdef->numframes)
++	return;
++#endif
+ #ifdef RANGECHECK
+     if ( (thing->frame&FF_FRAMEMASK) >= sprdef->numframes )
+ 	I_Error ("R_ProjectSprite: invalid sprite frame %i : %i ",
+@@ -654,6 +659,10 @@ void R_DrawPSprite (pspdef_t* psp)
+ 		 psp->state->sprite);
+ #endif
+     sprdef = &sprites[psp->state->sprite];
++#ifdef DOOMCHIP
++    if ((psp->state->frame & FF_FRAMEMASK) >= sprdef->numframes)
++	return;
++#endif
+ #ifdef RANGECHECK
+     if ( (psp->state->frame & FF_FRAMEMASK)  >= sprdef->numframes)
+ 	I_Error ("R_ProjectSprite: invalid sprite frame %i : %i ",
+diff --git a/doomgeneric/s_sound.c b/doomgeneric/s_sound.c
+index f6d8be1..e000444 100644
+--- a/doomgeneric/s_sound.c
++++ b/doomgeneric/s_sound.c
+@@ -604,6 +604,12 @@ void S_ChangeMusic(int musicnum, int looping)
+     char namebuf[9];
+     void *handle;
+ 
++#ifdef DOOMCHIP
++    /* doomchip: the board has no speaker and the WAD has no music lumps. */
++    (void)music; (void)namebuf; (void)handle; (void)musicnum; (void)looping;
++    return;
++#endif
++
+     // The Doom IWAD file has two versions of the intro music: d_intro
+     // and d_introa.  The latter is used for OPL playback.
+ 

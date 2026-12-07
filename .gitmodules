@@ -1,0 +1,10 @@
+[submodule "baogfx"]
+	path = baogfx
+	url = https://github.com/SoarinSkySagar/baogfx.git
+[submodule "baochip-sdk"]
+	path = baochip-sdk
+	url = https://github.com/samblenny/baochip-sdk.git
+[submodule "doomgeneric"]
+	path = doomgeneric
+	url = https://github.com/ozkl/doomgeneric.git
+	ignore = dirty
